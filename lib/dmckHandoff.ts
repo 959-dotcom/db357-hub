@@ -13,8 +13,9 @@ export const DMCK_LAUNCH_PATH = "/auth/dmck-handoff";
 /**
  * The live DM-CK app. https://db357.com/dmck is this hub, not that app.
  * Set DMCK_DESK_URL=https://www.db357.com/dmck only after that path is served by DM-CK.
+ * https://spinlytics-db357.vercel.app stays on the allowlist so an older DMCK_DESK_URL still posts there.
  */
-const DEFAULT_DMCK_ORIGIN = "https://spinlytics-db357.vercel.app";
+const DEFAULT_DMCK_ORIGIN = "https://check.db357.com";
 
 const JTI_PATTERN = /^[A-Za-z0-9_-]{16,64}$/;
 
@@ -91,7 +92,7 @@ export function verifyDmckHandoff(token: string, secret: string, nowMs = Date.no
   return claims;
 }
 
-/** Only the live DM-CK host, the /dmck path on db357.com, or a local app may receive the token. */
+/** Only the live DM-CK host, the previous Vercel host, the /dmck path on db357.com, or a local app may receive the token. */
 export function dmckDeskAction(raw = process.env.DMCK_DESK_URL): string {
   return allowedDmckAction(raw) ?? `${DEFAULT_DMCK_ORIGIN}/auth/hub`;
 }
@@ -126,6 +127,9 @@ function allowedDmckAction(raw: string | undefined): string | null {
     const url = new URL(value);
     if (url.username || url.password) return null;
     const host = url.hostname.toLowerCase();
+    if (host === "check.db357.com" && url.protocol === "https:") {
+      return "https://check.db357.com/auth/hub";
+    }
     if (host === "spinlytics-db357.vercel.app" && url.protocol === "https:") {
       return "https://spinlytics-db357.vercel.app/auth/hub";
     }

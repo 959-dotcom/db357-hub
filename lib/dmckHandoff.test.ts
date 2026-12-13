@@ -27,14 +27,19 @@ describe("dmck handoff token", () => {
 
   it("posts only to DM-CK and keeps the secret out of the page", () => {
     assert.equal(DMCK_LAUNCH_PATH, "/auth/dmck-handoff");
-    assert.equal(dmckDeskAction(""), "https://spinlytics-db357.vercel.app/auth/hub");
-    assert.equal(dmckDeskAction("https://evil.example/steal"), "https://spinlytics-db357.vercel.app/auth/hub");
+    assert.equal(dmckDeskAction(""), "https://check.db357.com/auth/hub");
+    assert.equal(dmckDeskAction("https://evil.example/steal"), "https://check.db357.com/auth/hub");
+    assert.equal(dmckDeskAction("https://check.db357.com"), "https://check.db357.com/auth/hub");
+    assert.equal(dmckDeskAction("https://check.db357.com/dashboard"), "https://check.db357.com/auth/hub");
+    assert.equal(dmckDeskAction("http://check.db357.com"), "https://check.db357.com/auth/hub");
+    assert.equal(dmckDeskAction("https://spinlytics-db357.vercel.app"), "https://spinlytics-db357.vercel.app/auth/hub");
+    assert.equal(dmckDeskAction("https://spinlytics-db357.vercel.app/other"), "https://spinlytics-db357.vercel.app/auth/hub");
     assert.equal(dmckDeskAction("https://www.db357.com/dmck"), "https://www.db357.com/dmck/auth/hub");
     assert.equal(dmckDeskAction("https://db357.com/dmck/"), "https://db357.com/dmck/auth/hub");
-    assert.equal(dmckDeskAction("https://www.db357.com/dashboard"), "https://spinlytics-db357.vercel.app/auth/hub");
+    assert.equal(dmckDeskAction("https://www.db357.com/dashboard"), "https://check.db357.com/auth/hub");
     assert.equal(dmckDeskAction("http://localhost:3000"), "http://localhost:3000/auth/hub");
     const page = dmckHandoffDocument(TOKEN, dmckDeskAction(""));
-    assert.match(page, /action="https:\/\/spinlytics-db357\.vercel\.app\/auth\/hub"/);
+    assert.match(page, /action="https:\/\/check\.db357\.com\/auth\/hub"/);
     assert.match(page, new RegExp(`value="${TOKEN}"`));
     assert.equal(page.includes(SECRET), false);
   });
