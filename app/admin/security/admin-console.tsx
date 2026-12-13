@@ -9,7 +9,15 @@ import { AUDIT_ACTIONS, EMPTY_PERMISSIONS, type AuditRecord, type Permissions, t
 import { PasswordField } from "@/components/password-field";
 import { StrengthMeter } from "@/components/strength-meter";
 
-export function AdminConsole({ users, audits }: { users: PublicUser[]; audits: AuditRecord[] }) {
+export function AdminConsole({
+  actorId,
+  users,
+  audits,
+}: {
+  actorId: string;
+  users: PublicUser[];
+  audits: AuditRecord[];
+}) {
   const router = useRouter();
   const [query, setQuery] = useState("");
   const [action, setAction] = useState<string>("all");
@@ -23,6 +31,7 @@ export function AdminConsole({ users, audits }: { users: PublicUser[]; audits: A
   const [role, setRole] = useState<Role>("staff");
   const [permissions, setPermissions] = useState<Permissions>({ ...EMPTY_PERMISSIONS });
   const [now] = useState(() => Date.now());
+  const [pendingRemove, setPendingRemove] = useState<string | null>(null);
 
   const visibleUsers = useMemo(() => {
     const needle = query.trim().toLowerCase();
@@ -52,6 +61,21 @@ export function AdminConsole({ users, audits }: { users: PublicUser[]; audits: A
       return;
     }
     router.refresh();
+  }
+
+  async function removeUser(id: string) {
+    setBusy(true);
+    setError("");
+    setNotice("");
+    const response = await fetch(`/api/admin/users/${id}`, { method: "DELETE" });
+    const data = (await response.json()) as { error?: string };
+    if (!response.ok) setError(data.error || "The account could not be removed.");
+    else {
+      setNotice("Account removed. Its ledger entries stay.");
+      setPendingRemove(null);
+      router.refresh();
+    }
+    setBusy(false);
   }
 
   async function createUser(event: React.FormEvent) {
@@ -157,6 +181,39 @@ export function AdminConsole({ users, audits }: { users: PublicUser[]; audits: A
                     <td className="px-4 py-4">
                       <div>{user.fullName}</div>
                       <div className="text-xs text-mute">{user.email}</div>
+                      {user.id === actorId ? null : pendingRemove === user.id ? (
+                        <div className="mt-2 flex items-center gap-3 text-xs">
+                          <button
+                            type="button"
+                            className="text-[#d7b4b4]"
+                            disabled={busy}
+                            onClick={() => void removeUser(user.id)}
+                          >
+                            Confirm remove
+                          </button>
+                          <button
+                            type="button"
+                            className="text-mute"
+                            disabled={busy}
+                            onClick={() => setPendingRemove(null)}
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          className="mt-2 text-xs text-mute"
+                          aria-label={`Remove ${user.fullName}`}
+                          disabled={busy}
+                          onClick={() => {
+                            setError("");
+                            setPendingRemove(user.id);
+                          }}
+                        >
+                          Remove
+                        </button>
+                      )}
                     </td>
                     <td className="px-4 py-4 text-mute">{ROLE_LABEL[user.role]}</td>
                     <td className="px-4 py-4">
