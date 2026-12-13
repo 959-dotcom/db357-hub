@@ -1,4 +1,5 @@
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import { brandedHandoffDocument } from "./handoffDocument.ts";
 
 /** Hub and Loan must stay on this exact token shape. Audience is loan, not land. */
 export const HANDOFF_VERSION = "v1";
@@ -93,26 +94,7 @@ export function loanDeskAction(raw = process.env.LOAN_DESK_URL): string {
 }
 
 export function loanHandoffDocument(token: string, action: string): string {
-  const safeToken = escapeHtml(token);
-  const safeAction = escapeHtml(action);
-  return `<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="referrer" content="no-referrer">
-<meta name="robots" content="noindex">
-<title>Opening Loan Book</title>
-</head>
-<body>
-<p>Opening Loan Book…</p>
-<form method="post" action="${safeAction}">
-<input type="hidden" name="token" value="${safeToken}">
-<button type="submit">Continue to Loan Book</button>
-</form>
-<script>document.forms[0].submit()</script>
-</body>
-</html>`;
+  return brandedHandoffDocument({ token, action, name: "Loan Book" });
 }
 
 function allowedLoanOrigin(raw: string | undefined): string | null {
@@ -129,15 +111,6 @@ function allowedLoanOrigin(raw: string | undefined): string | null {
   } catch {
     return null;
   }
-}
-
-function escapeHtml(value: string): string {
-  return value
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&#39;");
 }
 
 function asClaims(value: unknown): HandoffClaims | null {

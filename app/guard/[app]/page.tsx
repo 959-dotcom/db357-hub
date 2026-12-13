@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { DeskLaunch } from "@/components/desk-launch";
 import { HubShell } from "@/components/hub-shell";
 import { APP_CATALOG, appsFor, isAppKey } from "@/lib/apps";
 import { deskLaunchHref } from "@/lib/deskLaunch";
@@ -27,9 +28,9 @@ export default async function GuardReferencePage({ params }: { params: Promise<{
       <p className="eyebrow">Clearance</p>
       <h1 className="mt-3 text-4xl font-medium tracking-tight">{desk.name} is cleared for this session.</h1>
       <p className="mt-4 max-w-xl text-sm leading-6 text-mute">{desk.description}</p>
-      <a href={deskLaunchHref(desk.key, desk.href)} className="btn-gold mt-8 inline-flex">
+      <DeskLaunch appKey={desk.key} href={deskLaunchHref(desk.key, desk.href)} className="btn-gold mt-8 inline-flex">
         Open desk
-      </a>
+      </DeskLaunch>
     </HubShell>
   );
 }

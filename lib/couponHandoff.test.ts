@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { readFileSync } from "node:fs";
+import { handoffContentSecurityPolicy } from "./handoffDocument.ts";
 import {
   COUPON_LAUNCH_PATH,
   couponDeskAction,
@@ -39,5 +41,20 @@ describe("coupon handoff token", () => {
     assert.match(page, /action="https:\/\/app\.db357\.com\/auth\/hub"/);
     assert.match(page, new RegExp(`value="${TOKEN}"`));
     assert.equal(page.includes(SECRET), false);
+    assertBrandedHandoff(page);
+    assert.equal(
+      handoffContentSecurityPolicy(couponDeskAction("")),
+      "default-src 'none'; base-uri 'none'; form-action https://app.db357.com; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:",
+    );
+    const route = readFileSync(new URL("../app/auth/coupon-handoff/route.ts", import.meta.url), "utf8");
+    assert.match(route, /handoffContentSecurityPolicy\(/);
   });
 });
+
+function assertBrandedHandoff(page: string) {
+  assert.match(page, /name="token"/);
+  assert.match(page, /<noscript>[\s\S]*<button\b[\s\S]*<\/noscript>/);
+  assert.match(page, /document\.forms\[0\]\.submit\(\)/);
+  const visible = page.replace(/<noscript\b[^>]*>[\s\S]*?<\/noscript>/gi, "");
+  assert.doesNotMatch(visible, /<button\b/i);
+}

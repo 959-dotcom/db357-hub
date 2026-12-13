@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { BrandMark } from "@/components/brand-mark";
+import { DeskLaunch } from "@/components/desk-launch";
 import type { AppKey } from "@/lib/apps";
 import { ACTION_LABEL, ROLE_LABEL, STATUS_LABEL, formatWhen, initials } from "@/lib/format";
 import type { Alert, PublicUser } from "@/lib/types";
@@ -92,10 +93,16 @@ function AppSwitcher({ desks, open, onToggle }: { desks: DeskLink[]; open: boole
           <p className="eyebrow px-2 py-2">Desks</p>
           {desks.length === 0 ? <p className="px-2 py-3 text-sm text-mute">No desks are assigned.</p> : null}
           {desks.map((desk) => (
-            <a key={desk.key} href={desk.href} className="block rounded-xl px-2 py-3 hover:bg-white/[0.03]">
+            <DeskLaunch
+              key={desk.key}
+              appKey={desk.key}
+              href={desk.href}
+              className="block rounded-xl px-2 py-3 hover:bg-white/[0.03]"
+              onNavigate={onToggle}
+            >
               <span className="block text-sm">{desk.name}</span>
               <span className="mt-1 block text-xs tracking-[0.12em] text-mute">{desk.subtitle.toUpperCase()}</span>
-            </a>
+            </DeskLaunch>
           ))}
         </div>
       ) : null}
