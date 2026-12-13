@@ -4,6 +4,10 @@ import { SESSION_COOKIE, readSessionToken } from "@/lib/cookies";
 import { openLiveSession } from "@/lib/supabase/middleware";
 
 const PUBLIC_PAGES = new Set(["/login", "/forgot-password", "/reset-password", "/access-denied"]);
+
+function isHandoffApi(path: string) {
+  return path.startsWith("/api/handoff/");
+}
 const PUBLIC_API = new Set([
   "/api/auth/login",
   "/api/auth/forgot",
@@ -26,6 +30,7 @@ async function mock(request: NextRequest) {
   const authed = Boolean(payload);
 
   if (path.startsWith("/api/")) {
+    if (isHandoffApi(path)) return NextResponse.next();
     if (!PUBLIC_API.has(path) && !authed) {
       return NextResponse.json({ error: "Sign in required." }, { status: 401 });
     }
@@ -44,7 +49,7 @@ async function mock(request: NextRequest) {
 async function live(request: NextRequest) {
   const path = request.nextUrl.pathname;
   const { supabase, response, user, carry } = await openLiveSession(request);
-  if (PUBLIC_API.has(path)) return response;
+  if (PUBLIC_API.has(path) || isHandoffApi(path)) return response;
 
   let status: string | null = null;
   let needsMfa = false;
