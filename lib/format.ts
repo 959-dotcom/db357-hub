@@ -25,8 +25,20 @@ export const ACTION_LABEL: Record<AuditAction, string> = {
   user_created: "Account created",
 };
 
+function bangkokHour(now: Date) {
+  const value = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Bangkok",
+    hour: "numeric",
+    hourCycle: "h23",
+  })
+    .formatToParts(now)
+    .find((part) => part.type === "hour")?.value;
+  const hour = Number(value ?? "0");
+  return hour === 24 ? 0 : hour;
+}
+
 export function greeting(fullName: string, now = new Date()) {
-  const hour = now.getHours();
+  const hour = bangkokHour(now);
   const part = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
   const first = fullName.trim().split(/\s+/)[0] || fullName;
   return `${part}, ${first}`;

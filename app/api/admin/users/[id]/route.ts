@@ -1,4 +1,4 @@
-import { metaFromHeaders, updateAccount } from "@/lib/auth-service";
+import { deleteAccount, metaFromHeaders, updateAccount } from "@/lib/auth-service";
 import { json, originBlock } from "@/lib/http";
 import { readJson } from "@/lib/request-meta";
 import { currentUser } from "@/lib/session";
@@ -24,5 +24,17 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
     await metaFromHeaders(),
   );
   if (!result.ok) return json({ error: result.error }, 404);
+  return json({ ok: true });
+}
+
+export async function DELETE(request: Request, context: { params: Promise<{ id: string }> }) {
+  const blocked = originBlock(request);
+  if (blocked) return blocked;
+  const user = await currentUser();
+  if (!user) return json({ error: "Sign in required." }, 401);
+  if (user.role !== "super_admin") return json({ error: "This desk is not on your authority." }, 403);
+  const { id } = await context.params;
+  const result = await deleteAccount(user, id);
+  if (!result.ok) return json({ error: result.error }, result.error === "Account not found." ? 404 : 400);
   return json({ ok: true });
 }
