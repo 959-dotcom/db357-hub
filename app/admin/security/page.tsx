@@ -34,7 +34,7 @@ export default async function SecurityPage() {
         Super Admin only. New accounts stay pending until approved. Lockout counters and this ledger are written on the server.
       </p>
       <div className="mt-10">
-        <AdminConsole actorId={user.id} users={users} audits={audits} />
+        <AdminConsole actorId={user.id} users={users} audits={audits} serverNow={Date.now()} />
       </div>
     </HubShell>
   );

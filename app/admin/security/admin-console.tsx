@@ -13,10 +13,12 @@ export function AdminConsole({
   actorId,
   users,
   audits,
+  serverNow,
 }: {
   actorId: string;
   users: PublicUser[];
   audits: AuditRecord[];
+  serverNow: number;
 }) {
   const router = useRouter();
   const [query, setQuery] = useState("");
@@ -30,7 +32,7 @@ export function AdminConsole({
   const [password, setPassword] = useState("");
   const [role, setRole] = useState<Role>("staff");
   const [permissions, setPermissions] = useState<Permissions>({ ...EMPTY_PERMISSIONS });
-  const [now] = useState(() => Date.now());
+  const [now] = useState(serverNow);
   const [pendingRemove, setPendingRemove] = useState<string | null>(null);
 
   const visibleUsers = useMemo(() => {
