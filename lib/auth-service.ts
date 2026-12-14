@@ -931,6 +931,38 @@ export async function createAccount(
   return { ok: true as const };
 }
 
+export async function deleteAccount(actor: PublicUser, userId: string) {
+  if (actor.id === userId) {
+    return { ok: false as const, error: "You cannot remove the account you are signed in with." };
+  }
+  if (isLiveSupabase()) {
+    const admin = serviceClient();
+    if (!admin) return { ok: false as const, error: SERVICE_ROLE_REQUIRED };
+    const removed = await admin.auth.admin.deleteUser(userId);
+    if (removed.error) {
+      const missing = /not found/i.test(removed.error.message ?? "");
+      return { ok: false as const, error: missing ? "Account not found." : "The account could not be removed." };
+    }
+    return { ok: true as const };
+  }
+
+  const found = await withDb((db) => {
+    const index = db.users.findIndex((item) => item.id === userId);
+    if (index < 0) return false;
+    const [removed] = db.users.splice(index, 1);
+    db.sessions = db.sessions.filter((session) => session.userId !== userId);
+    db.resetTokens = db.resetTokens.filter((token) => token.userId !== userId);
+    for (const audit of db.audits) {
+      if (audit.userId !== userId) continue;
+      if (!audit.email) audit.email = removed.email;
+      audit.userId = null;
+    }
+    return true;
+  });
+  if (!found) return { ok: false as const, error: "Account not found." };
+  return { ok: true as const };
+}
+
 export async function updateAccount(
   actor: PublicUser,
   userId: string,

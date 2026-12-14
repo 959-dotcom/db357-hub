@@ -118,8 +118,18 @@ create trigger hub_profiles_guard
 create or replace function public.hub_permissions_guard()
 returns trigger
 language plpgsql
+set search_path = public
 as $$
 begin
+  -- DELETE must return OLD. Returning NEW yields NULL and Postgres skips the row.
+  if tg_op = 'DELETE' then
+    if current_user in ('postgres', 'supabase_admin', 'service_role', 'supabase_auth_admin')
+       or coalesce(auth.role(), '') = 'service_role' then
+      return old;
+    end if;
+    raise exception 'app permissions are changed by the service role';
+  end if;
+
   if current_user in ('postgres', 'supabase_admin', 'service_role')
      or coalesce(auth.role(), '') = 'service_role' then
     return new;
@@ -136,11 +146,31 @@ create trigger hub_permissions_guard
 create or replace function public.hub_audit_guard()
 returns trigger
 language plpgsql
+set search_path = public
 as $$
 begin
-  if tg_op <> 'INSERT' then
+  if tg_op = 'DELETE' then
     raise exception 'audit logs are immutable';
   end if;
+
+  if tg_op = 'UPDATE' then
+    -- Profile removal nulls user_id through ON DELETE SET NULL. Email stays
+    -- on the row, and no other column may change. A direct edit is refused.
+    if pg_trigger_depth() > 1
+       and old.user_id is not null
+       and new.user_id is null
+       and (to_jsonb(new) - 'user_id') = (to_jsonb(old) - 'user_id')
+       and not exists (
+         select 1
+         from public.hub_profiles
+         where id = old.user_id
+       )
+    then
+      return new;
+    end if;
+    raise exception 'audit logs are immutable';
+  end if;
+
   if current_user in ('postgres', 'supabase_admin', 'service_role')
      or coalesce(auth.role(), '') = 'service_role' then
     return new;
