@@ -4,6 +4,7 @@ import QRCode from "qrcode";
 import { createClient as createAuthClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
 import { APP_CATALOG } from "@/lib/apps";
+import { formatWhen } from "@/lib/format";
 import { hasServiceRole, isLiveSupabase, readApiKey, readSupabaseUrl } from "@/lib/config";
 import {
   FACTOR_COOKIE,
@@ -1077,19 +1078,9 @@ export async function getAlerts(user: PublicUser): Promise<Alert[]> {
     .map((item) => ({
       id: item.id,
       title: item.action === "account_locked" ? "Account locked" : "Failed sign-in",
-      detail: [formatQuiet(item.createdAt), item.ipAddress].filter(Boolean).join(" · "),
+      detail: [formatWhen(item.createdAt), item.ipAddress].filter(Boolean).join(" · "),
       createdAt: item.createdAt,
     }));
-}
-
-function formatQuiet(iso: string) {
-  return new Intl.DateTimeFormat("en-GB", {
-    day: "2-digit",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-  }).format(new Date(iso));
 }
 
 export async function metaFromHeaders() {

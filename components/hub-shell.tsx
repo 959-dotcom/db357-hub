@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { BrandMark } from "@/components/brand-mark";
 import { DeskLaunch } from "@/components/desk-launch";
 import type { AppKey } from "@/lib/apps";
-import { ACTION_LABEL, ROLE_LABEL, STATUS_LABEL, formatWhen, initials } from "@/lib/format";
+import { ACTION_LABEL, ROLE_LABEL, STATUS_LABEL, formatClock, formatWhen, initials } from "@/lib/format";
 import type { Alert, PublicUser } from "@/lib/types";
 
 type DeskLink = {
@@ -64,15 +64,7 @@ export function HubShell({
 function Clock() {
   const [time, setTime] = useState("");
   useEffect(() => {
-    const tick = () => {
-      setTime(
-        new Intl.DateTimeFormat("en-GB", {
-          hour: "2-digit",
-          minute: "2-digit",
-          hourCycle: "h23",
-        }).format(new Date()),
-      );
-    };
+    const tick = () => setTime(formatClock());
     tick();
     const id = window.setInterval(tick, 10000);
     return () => window.clearInterval(id);

@@ -25,8 +25,40 @@ export const ACTION_LABEL: Record<AuditAction, string> = {
   user_created: "Account created",
 };
 
+const HUB_TIME_ZONE = "Asia/Bangkok";
+const HUB_LOCALE = "en-GB";
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"] as const;
+
+const BANGKOK_PARTS = new Intl.DateTimeFormat(HUB_LOCALE, {
+  timeZone: HUB_TIME_ZONE,
+  numberingSystem: "latn",
+  hourCycle: "h23",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+});
+
+function pad(value: number) {
+  return String(value).padStart(2, "0");
+}
+
+function bangkokClock(date: Date) {
+  const parts = BANGKOK_PARTS.formatToParts(date);
+  const read = (type: Intl.DateTimeFormatPartTypes) => Number(parts.find((part) => part.type === type)?.value);
+  let hour = read("hour");
+  if (hour === 24) hour = 0;
+  const minute = read("minute");
+  const day = read("day");
+  const month = read("month");
+  if (![hour, minute, day, month].every((value) => Number.isInteger(value))) return null;
+  if (month < 1 || month > 12 || hour < 0 || hour > 23 || minute < 0 || minute > 59) return null;
+  return { hour, minute, day, month };
+}
+
 export function greeting(fullName: string, now = new Date()) {
-  const hour = now.getHours();
+  const hour = bangkokClock(now)?.hour ?? 0;
   const part = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
   const first = fullName.trim().split(/\s+/)[0] || fullName;
   return `${part}, ${first}`;
@@ -42,13 +74,15 @@ export function formatWhen(iso: string | null | undefined) {
   if (!iso) return "—";
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return "—";
-  return new Intl.DateTimeFormat("en-GB", {
-    day: "2-digit",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-  }).format(date);
+  const clock = bangkokClock(date);
+  if (!clock) return "—";
+  return `${pad(clock.day)} ${MONTHS[clock.month - 1]}, ${pad(clock.hour)}:${pad(clock.minute)}`;
+}
+
+export function formatClock(now = new Date()) {
+  const clock = bangkokClock(now);
+  if (!clock) return "";
+  return `${pad(clock.hour)}:${pad(clock.minute)}`;
 }
 
 export function remainingLabel(until: string, now = Date.now()) {

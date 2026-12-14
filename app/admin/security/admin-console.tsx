@@ -9,7 +9,15 @@ import { AUDIT_ACTIONS, EMPTY_PERMISSIONS, type AuditRecord, type Permissions, t
 import { PasswordField } from "@/components/password-field";
 import { StrengthMeter } from "@/components/strength-meter";
 
-export function AdminConsole({ users, audits }: { users: PublicUser[]; audits: AuditRecord[] }) {
+export function AdminConsole({
+  users,
+  audits,
+  serverNow,
+}: {
+  users: PublicUser[];
+  audits: AuditRecord[];
+  serverNow: number;
+}) {
   const router = useRouter();
   const [query, setQuery] = useState("");
   const [action, setAction] = useState<string>("all");
@@ -22,7 +30,7 @@ export function AdminConsole({ users, audits }: { users: PublicUser[]; audits: A
   const [password, setPassword] = useState("");
   const [role, setRole] = useState<Role>("staff");
   const [permissions, setPermissions] = useState<Permissions>({ ...EMPTY_PERMISSIONS });
-  const [now] = useState(() => Date.now());
+  const [now] = useState(serverNow);
 
   const visibleUsers = useMemo(() => {
     const needle = query.trim().toLowerCase();
